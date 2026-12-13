@@ -68,3 +68,37 @@ func TestLoadOverrides(t *testing.T) {
 		t.Fatalf("overrides: %+v", cfg)
 	}
 }
+
+func TestLoadRSIDefaults(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("XKB_HOME", home)
+	t.Setenv("HOME", t.TempDir())
+	body := "maxConcurrent: 3\nxissueToken: t\n"
+	if err := os.WriteFile(filepath.Join(home, "config.yaml"), []byte(body), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !cfg.RSIEnabled || cfg.RSIMaxExperiences != 3 || cfg.RSIMaxSkills != 1 || cfg.RSITokenBudget != 1500 {
+		t.Fatalf("rsi defaults: %+v", cfg)
+	}
+}
+
+func TestLoadRSIOverrides(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("XKB_HOME", home)
+	t.Setenv("HOME", t.TempDir())
+	body := "rsiEnabled: false\nrsiMaxExperiences: 5\nrsiMaxSkills: 2\nrsiTokenBudget: 2000\nxissueToken: t\n"
+	if err := os.WriteFile(filepath.Join(home, "config.yaml"), []byte(body), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.RSIEnabled || cfg.RSIMaxExperiences != 5 || cfg.RSIMaxSkills != 2 || cfg.RSITokenBudget != 2000 {
+		t.Fatalf("rsi overrides: %+v", cfg)
+	}
+}

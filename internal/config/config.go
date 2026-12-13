@@ -44,6 +44,10 @@ type Config struct {
 	AutoUpdate           bool       `yaml:"autoUpdate"`
 	ServerPort           int        `yaml:"serverPort"`
 	ServerURL            string     `yaml:"serverURL"`
+	RSIEnabled           bool       `yaml:"rsiEnabled"`
+	RSIMaxExperiences    int        `yaml:"rsiMaxExperiences"`
+	RSIMaxSkills         int        `yaml:"rsiMaxSkills"`
+	RSITokenBudget       int        `yaml:"rsiTokenBudget"`
 }
 
 // Home returns the xkb data directory (XKB_HOME overrides ~/.xkb).
@@ -85,6 +89,10 @@ func Default() *Config {
 		ServerPort:           7790,
 		ServerURL:            "http://127.0.0.1:7790",
 		AutoUpdate:           true,
+		RSIEnabled:           true,
+		RSIMaxExperiences:    3,
+		RSIMaxSkills:         1,
+		RSITokenBudget:       1500,
 	}
 }
 
@@ -174,6 +182,15 @@ func fillDefaults(cfg *Config) {
 	}
 	if cfg.ServerPort <= 0 {
 		cfg.ServerPort = d.ServerPort
+	}
+	if cfg.RSIMaxExperiences <= 0 {
+		cfg.RSIMaxExperiences = d.RSIMaxExperiences
+	}
+	if cfg.RSIMaxSkills <= 0 {
+		cfg.RSIMaxSkills = d.RSIMaxSkills
+	}
+	if cfg.RSITokenBudget <= 0 {
+		cfg.RSITokenBudget = d.RSITokenBudget
 	}
 	if cfg.ServerURL == "" {
 		cfg.ServerURL = fmt.Sprintf("http://127.0.0.1:%d", cfg.ServerPort)
