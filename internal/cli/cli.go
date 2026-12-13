@@ -59,6 +59,8 @@ func Run(ctx context.Context, st *store.Store, eng *engine.Engine, args []string
 		return Memory(ctx, st, args[1:], out)
 	case "skill":
 		return Skill(ctx, st, args[1:], out)
+	case "rsi":
+		return RSI(ctx, st, eng, args[1:], out)
 	default:
 		return fmt.Errorf("unknown command %q", args[0])
 	}

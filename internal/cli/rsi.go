@@ -9,6 +9,7 @@ import (
 	"strings"
 	"text/tabwriter"
 
+	"github.com/xpier/xkb/internal/engine"
 	"github.com/xpier/xkb/internal/store"
 )
 
@@ -93,5 +94,64 @@ func learningCmd(ctx context.Context, st *store.Store, kind string, args []strin
 		}
 	default:
 		return fmt.Errorf("unknown %s command %q", kind, args[0])
+	}
+}
+
+// RSI exposes manual retrospective and prompt-injection inspection.
+func RSI(ctx context.Context, st *store.Store, eng *engine.Engine, args []string, out io.Writer) error {
+	if len(args) == 0 {
+		return fmt.Errorf("usage: xkb rsi status|retrospect <card-id>|prompt <card-id>")
+	}
+	switch args[0] {
+	case "status":
+		exps, err := st.ListExperiences(ctx, store.LearningFilter{})
+		if err != nil {
+			return err
+		}
+		skills, err := st.ListSkills(ctx, store.LearningFilter{})
+		if err != nil {
+			return err
+		}
+		counts := map[string]int{}
+		for _, e := range exps {
+			counts["experience/"+e.Status]++
+		}
+		for _, k := range skills {
+			counts["skill/"+k.Status]++
+		}
+		fmt.Fprintf(out, "experiences=%d skills=%d\n", len(exps), len(skills))
+		for _, key := range []string{"experience/candidate", "experience/active", "experience/retired", "skill/candidate", "skill/active", "skill/retired"} {
+			fmt.Fprintf(out, "%s=%d\n", key, counts[key])
+		}
+		return nil
+	case "retrospect":
+		if len(args) != 2 {
+			return fmt.Errorf("usage: xkb rsi retrospect <card-id>")
+		}
+		if eng == nil || eng.RSI == nil {
+			return fmt.Errorf("RSI manager unavailable")
+		}
+		if err := eng.RSI.Retrospect(ctx, args[1]); err != nil {
+			return err
+		}
+		fmt.Fprintf(out, "%s: retrospective complete\n", args[1])
+		return nil
+	case "prompt":
+		if len(args) != 2 {
+			return fmt.Errorf("usage: xkb rsi prompt <card-id>")
+		}
+		if eng == nil || eng.RSI == nil {
+			return fmt.Errorf("RSI manager unavailable")
+		}
+		card, err := st.GetCard(ctx, args[1])
+		if err != nil {
+			return err
+		}
+		prompt, refs := eng.RSI.BuildPrompt(ctx, card, "BASE")
+		fmt.Fprintln(out, prompt)
+		fmt.Fprintf(out, "\ninjections=%d\n", len(refs))
+		return nil
+	default:
+		return fmt.Errorf("unknown rsi command %q", args[0])
 	}
 }

@@ -134,3 +134,21 @@ func TestTeacherIsHeterogeneous(t *testing.T) {
 		t.Fatalf("teacher for opencode: %s", got)
 	}
 }
+
+func TestRetrospectAcceptsArchived(t *testing.T) {
+	m, st, _ := testManager(t)
+	ctx := context.Background()
+	card, err := st.CreateCard(ctx, &store.Card{ProjectPath: "/p", Title: "card", Status: store.StatusArchived})
+	if err != nil {
+		t.Fatal(err)
+	}
+	m.Reviewer.Exec = func(context.Context, string, []string, string, ...string) (string, error) {
+		return `{"experiences":[{"signature":"s","outcome":"success","fix":"f","confidence":0.5}],"skills":[]}`, nil
+	}
+	if err := m.Retrospect(ctx, card.ID); err != nil {
+		t.Fatal(err)
+	}
+	if exps, _ := st.ListExperiences(ctx, store.LearningFilter{}); len(exps) != 1 {
+		t.Fatalf("experiences: %+v", exps)
+	}
+}

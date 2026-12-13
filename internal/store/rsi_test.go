@@ -135,3 +135,25 @@ func TestSkillLifecycleAndInjections(t *testing.T) {
 		t.Fatalf("unrelated injections changed: %+v", injs)
 	}
 }
+
+func TestTagSubstringMatching(t *testing.T) {
+	st, err := Open(filepath.Join(t.TempDir(), "xkb.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	ctx := context.Background()
+	e, err := st.CreateExperience(ctx, &Experience{
+		ProjectPath: "/p", Signature: "tui", Fix: "f", Tags: []string{"xkb/internal/tui/低"},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := st.SetExperienceStatus(ctx, e.ID, LearningActive); err != nil {
+		t.Fatal(err)
+	}
+	rel, err := st.RelevantExperiences(ctx, "/p", []string{"internal", "internal/tui"}, 5)
+	if err != nil || len(rel) != 1 {
+		t.Fatalf("relevant: %v %+v", err, rel)
+	}
+}

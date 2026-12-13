@@ -533,15 +533,30 @@ func mergeUnique(a, b []string) []string {
 	return out
 }
 
+// overlaps matches tags exactly or by substring: Teacher tags like
+// "xkb/internal/tui/低" should match a card's "internal" path tag.
 func overlaps(a, b []string) bool {
-	set := map[string]bool{}
-	for _, v := range a {
-		set[strings.ToLower(strings.TrimSpace(v))] = true
-	}
-	for _, v := range b {
-		if set[strings.ToLower(strings.TrimSpace(v))] {
-			return true
+	for _, x := range a {
+		for _, y := range b {
+			if relatedTag(x, y) {
+				return true
+			}
 		}
 	}
 	return false
+}
+
+func relatedTag(x, y string) bool {
+	x = strings.ToLower(strings.TrimSpace(x))
+	y = strings.ToLower(strings.TrimSpace(y))
+	if x == "" || y == "" {
+		return false
+	}
+	if x == y {
+		return true
+	}
+	if len(x) < 3 || len(y) < 3 {
+		return false
+	}
+	return strings.Contains(x, y) || strings.Contains(y, x)
 }

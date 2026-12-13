@@ -213,6 +213,7 @@ func commandHelp() []string {
 		"  cancel <card-id>",
 		"  memory list|approve|retire|delete ...",
 		"  skill list|approve|retire|delete ...",
+		"  rsi status|retrospect <card-id>|prompt <card-id>",
 		"  spec new --project <dir> --title <t> --file <spec.md>",
 		"  help",
 	}

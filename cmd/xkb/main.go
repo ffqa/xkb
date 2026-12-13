@@ -72,7 +72,7 @@ func run(args []string) error {
 		startAutoUpdate(sctx, cfg)
 		eng.Run(sctx)
 		return nil
-	case "spec", "add", "ready", "list", "show", "retry", "reopen", "archive", "delete", "logs", "cancel", "memory":
+	case "spec", "add", "ready", "list", "show", "retry", "reopen", "archive", "delete", "logs", "cancel", "memory", "rsi":
 		return cli.Run(ctx, st, eng, args, os.Stdout)
 	case "skill", "skills":
 		if len(args) > 1 {

@@ -107,7 +107,7 @@ func (m *Manager) Retrospect(ctx context.Context, cardID string) error {
 	if err != nil {
 		return err
 	}
-	if card.Status != store.StatusDone && card.Status != store.StatusBlocked {
+	if card.Status != store.StatusDone && card.Status != store.StatusBlocked && card.Status != store.StatusArchived {
 		return nil
 	}
 	if ok, _ := m.Store.HasRetrospective(ctx, card.ID); ok {
@@ -349,12 +349,13 @@ func (m *Manager) BuildPrompt(ctx context.Context, card *store.Card, base string
 func tagsFor(card *store.Card) []string {
 	tags := []string{card.Priority, card.Size}
 	for _, t := range card.Touches {
-		t = strings.TrimSpace(t)
+		t = strings.Trim(strings.TrimSpace(t), "/")
 		if t == "" {
 			continue
 		}
-		if seg := strings.SplitN(strings.Trim(t, "/"), "/", 2)[0]; seg != "" {
-			tags = append(tags, seg)
+		parts := strings.Split(t, "/")
+		for i := 1; i <= len(parts); i++ {
+			tags = append(tags, strings.Join(parts[:i], "/"))
 		}
 	}
 	return tags
