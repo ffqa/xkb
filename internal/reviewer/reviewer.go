@@ -153,6 +153,29 @@ func (r *Reviewer) RunReadOnlyReview(ctx context.Context, req Request) (*Result,
 	return parseResult(out)
 }
 
+// RunJSON executes a read-only structured-JSON prompt in an empty temp dir.
+// It reuses commandFor so omp gets --no-tools and devin keeps -p adjacent to
+// the prompt, runs with the read-only env, and propagates timeout/exit errors.
+func (r *Reviewer) RunJSON(ctx context.Context, agent config.AgentModel, prompt string) (string, error) {
+	name, args, env := commandFor(agent, prompt)
+	dir, err := os.MkdirTemp("", "xkb-review-json-*")
+	if err != nil {
+		return "", err
+	}
+	defer os.RemoveAll(dir)
+	timeout := r.Timeout
+	if timeout <= 0 {
+		timeout = 10 * time.Minute
+	}
+	cctx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
+	out, err := r.Exec(cctx, dir, env, name, args...)
+	if err != nil {
+		return "", err
+	}
+	return out, nil
+}
+
 // prepareReviewDir returns a read-only copy of the committed worktree for
 // reviewers without a hard read-only mode. Other agents get the real worktree.
 func prepareReviewDir(ctx context.Context, agent, worktree string) (string, func(), error) {
