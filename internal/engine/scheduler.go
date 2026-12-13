@@ -15,6 +15,7 @@ import (
 	"github.com/xpier/xkb/internal/gate"
 	"github.com/xpier/xkb/internal/reviewer"
 	"github.com/xpier/xkb/internal/router"
+	"github.com/xpier/xkb/internal/rsi"
 	"github.com/xpier/xkb/internal/store"
 	"github.com/xpier/xkb/internal/xissue"
 )
@@ -25,6 +26,7 @@ type Engine struct {
 	Client   *xissue.Client
 	Router   *router.Router
 	Reviewer *reviewer.Reviewer
+	RSI      *rsi.Manager
 	Config   *config.Config
 	Log      func(format string, args ...any)
 
@@ -42,7 +44,7 @@ type Engine struct {
 
 // New builds an engine.
 func New(st *store.Store, client *xissue.Client, cfg *config.Config) *Engine {
-	return &Engine{
+	e := &Engine{
 		Store:     st,
 		Client:    client,
 		Router:    router.New(cfg),
@@ -52,6 +54,9 @@ func New(st *store.Store, client *xissue.Client, cfg *config.Config) *Engine {
 		verifying: map[string]bool{},
 		Now:       time.Now,
 	}
+	e.RSI = rsi.New(st, client, e.Reviewer, cfg)
+	e.RSI.Log = func(format string, args ...any) { e.eventf("rsi: "+format, args...) }
+	return e
 }
 
 func (e *Engine) logf(format string, args ...any) {
@@ -332,10 +337,17 @@ func (e *Engine) dispatch(ctx context.Context, card *store.Card) (*store.Card, e
 		}
 	}
 	files, lines := e.diffBudget(card)
-	runID, err := e.Client.StartRun(ctx, card.XIssueIssueID, coder.Agent, coder.Model, BuildPrompt(card, files, lines))
+	prompt, injections := BuildPrompt(card, files, lines), []store.Injection(nil)
+	if e.RSI != nil {
+		prompt, injections = e.RSI.BuildPrompt(ctx, card, prompt)
+	}
+	runID, err := e.Client.StartRun(ctx, card.XIssueIssueID, coder.Agent, coder.Model, prompt)
 	if err != nil {
 		e.failDispatch(ctx, card, err.Error(), true)
 		return nil, err
+	}
+	if e.RSI != nil {
+		e.RSI.RecordInjections(ctx, card.ID, injections)
 	}
 	now := time.Now().UTC()
 	card.XIssueProj = projectID

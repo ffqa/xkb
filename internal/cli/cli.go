@@ -55,6 +55,10 @@ func Run(ctx context.Context, st *store.Store, eng *engine.Engine, args []string
 		return Logs(ctx, st, eng, args[1:], out)
 	case "cancel":
 		return Cancel(ctx, st, eng, args[1:], out)
+	case "memory":
+		return Memory(ctx, st, args[1:], out)
+	case "skill":
+		return Skill(ctx, st, args[1:], out)
 	default:
 		return fmt.Errorf("unknown command %q", args[0])
 	}

@@ -15,7 +15,10 @@ func TestLoadCreatesDefaults(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if cfg.MaxConcurrent != 5 || cfg.DoneMaxCount != 20 || cfg.DoneTTLHours != 24 || cfg.RunTimeoutMinutes != 30 || !cfg.AutoUpdate {
+	if cfg.MaxConcurrent != 5 || cfg.DoneMaxCount != 20 || cfg.DoneTTLHours != 24 || cfg.RunTimeoutMinutes != 30 || !cfg.AutoUpdate || !cfg.RSIEnabled {
+		t.Fatalf("defaults: %+v", cfg)
+	}
+	if cfg.RSIMaxExperiences != 3 || cfg.RSIMaxSkills != 1 || cfg.RSITokenBudget != 1500 {
 		t.Fatalf("defaults: %+v", cfg)
 	}
 	if cfg.SmallMaxTouches != 2 || cfg.LargeMaxTouches != 3 || cfg.SmallMaxDiffLines != 120 || cfg.TodoStallMinutes != 15 {

@@ -318,3 +318,17 @@ func parseResult(out string) (*Result, error) {
 	}
 	return &res, nil
 }
+
+// RunJSON runs a structured, tool-disabled agent prompt in an empty temporary
+// directory and returns its raw output. Callers validate the JSON.
+func (r *Reviewer) RunJSON(ctx context.Context, agent config.AgentModel, prompt string) (string, error) {
+	name, args, env := commandFor(agent, prompt)
+	dir, err := os.MkdirTemp("", "xkb-rsi-*")
+	if err != nil {
+		return "", err
+	}
+	defer os.RemoveAll(dir)
+	cctx, cancel := context.WithTimeout(ctx, r.Timeout)
+	defer cancel()
+	return r.Exec(cctx, dir, env, name, args...)
+}

@@ -346,6 +346,10 @@ func (e *Engine) failCard(ctx context.Context, card *store.Card, reason, stage, 
 		if err := e.Client.CancelRun(ctx, card.XIssueRunID); err != nil {
 			e.eventf("cancel run %d: %v", card.XIssueRunID, err)
 		}
+		if e.RSI != nil {
+			_ = e.RSI.RecordOutcome(ctx, card.ID, false)
+			e.RSI.StartRetro(card.ID)
+		}
 		e.eventf("card %s blocked after %d retries", card.ID, card.RetryCount)
 		return nil
 	}
@@ -393,6 +397,10 @@ func (e *Engine) submit(ctx context.Context, card *store.Card, base, head string
 	clearWait(card)
 	if err := e.Store.UpdateCard(ctx, card); err != nil {
 		return err
+	}
+	if e.RSI != nil {
+		_ = e.RSI.RecordOutcome(ctx, card.ID, true)
+		e.RSI.StartRetro(card.ID)
 	}
 	e.eventf("card %s merged and done", card.ID)
 	e.afterDone(ctx)

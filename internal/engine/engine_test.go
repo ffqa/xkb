@@ -747,3 +747,40 @@ func TestMediumFindingOverridesPassVerdict(t *testing.T) {
 		t.Fatalf("review record must be FAIL: %+v", runs)
 	}
 }
+
+func TestDispatchInjectsActiveLearning(t *testing.T) {
+	eng, f, st := testEngine(t)
+	ctx := context.Background()
+	eng.Config.RSIEnabled = true
+	eng.Config.RSITokenBudget = 1500
+	project := t.TempDir()
+	exp, err := st.CreateExperience(ctx, &store.Experience{ProjectPath: project, Signature: "nil-map", RootCause: "map nil", Fix: "make map", Tags: []string{"internal"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := st.SetExperienceStatus(ctx, exp.ID, store.LearningActive); err != nil {
+		t.Fatal(err)
+	}
+	skill, err := st.CreateSkill(ctx, &store.Skill{ProjectPath: project, Name: "add-route", Trigger: "route", Body: "register handler", Tags: []string{"internal"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := st.SetSkillStatus(ctx, skill.ID, store.LearningActive); err != nil {
+		t.Fatal(err)
+	}
+	card := newCard(t, st, func(c *store.Card) { c.ProjectPath = project; c.Touches = []string{"internal/a"} })
+	if err := eng.Tick(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if len(f.runBodies) == 0 {
+		t.Fatal("card not dispatched")
+	}
+	prompt, _ := f.runBodies[0]["prompt"].(string)
+	if !strings.Contains(prompt, "nil-map") || !strings.Contains(prompt, "add-route") {
+		t.Fatalf("prompt missing learning: %s", prompt)
+	}
+	injs, _ := st.ListInjections(ctx, card.ID)
+	if len(injs) != 2 {
+		t.Fatalf("injections: %+v", injs)
+	}
+}

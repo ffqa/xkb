@@ -211,6 +211,8 @@ func commandHelp() []string {
 		"  archive [--all-done]",
 		"  logs <card-id> [--tail N]",
 		"  cancel <card-id>",
+		"  memory list|approve|retire|delete ...",
+		"  skill list|approve|retire|delete ...",
 		"  spec new --project <dir> --title <t> --file <spec.md>",
 		"  help",
 	}

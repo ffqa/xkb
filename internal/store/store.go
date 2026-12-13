@@ -184,6 +184,56 @@ CREATE TABLE IF NOT EXISTS review_runs (
     created_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX IF NOT EXISTS idx_review_runs_card ON review_runs(card_id);
+
+CREATE TABLE IF NOT EXISTS experiences (
+    id             INTEGER PRIMARY KEY AUTOINCREMENT,
+    project_path   TEXT NOT NULL DEFAULT '',
+    signature      TEXT NOT NULL,
+    outcome        TEXT NOT NULL DEFAULT 'success',
+    root_cause     TEXT NOT NULL DEFAULT '',
+    fix            TEXT NOT NULL DEFAULT '',
+    tags_json      TEXT NOT NULL DEFAULT '[]',
+    evidence_json  TEXT NOT NULL DEFAULT '[]',
+    confidence     REAL NOT NULL DEFAULT 0.5,
+    uses           INTEGER NOT NULL DEFAULT 0,
+    successes      INTEGER NOT NULL DEFAULT 0,
+    failures       INTEGER NOT NULL DEFAULT 0,
+    status         TEXT NOT NULL DEFAULT 'candidate',
+    created_at     DATETIME NOT NULL,
+    updated_at     DATETIME NOT NULL,
+    UNIQUE(project_path, signature)
+);
+CREATE INDEX IF NOT EXISTS idx_experiences_status ON experiences(status);
+CREATE TABLE IF NOT EXISTS skills (
+    id             INTEGER PRIMARY KEY AUTOINCREMENT,
+    project_path   TEXT NOT NULL DEFAULT '',
+    name           TEXT NOT NULL,
+    trigger        TEXT NOT NULL DEFAULT '',
+    body           TEXT NOT NULL DEFAULT '',
+    tags_json      TEXT NOT NULL DEFAULT '[]',
+    evidence_json  TEXT NOT NULL DEFAULT '[]',
+    confidence     REAL NOT NULL DEFAULT 0.5,
+    uses           INTEGER NOT NULL DEFAULT 0,
+    successes      INTEGER NOT NULL DEFAULT 0,
+    failures       INTEGER NOT NULL DEFAULT 0,
+    status         TEXT NOT NULL DEFAULT 'candidate',
+    version        INTEGER NOT NULL DEFAULT 1,
+    created_at     DATETIME NOT NULL,
+    updated_at     DATETIME NOT NULL,
+    UNIQUE(project_path, name)
+);
+CREATE INDEX IF NOT EXISTS idx_skills_status ON skills(status);
+CREATE TABLE IF NOT EXISTS retrospectives (
+    card_id     TEXT PRIMARY KEY,
+    created_at  DATETIME NOT NULL
+);
+CREATE TABLE IF NOT EXISTS card_injections (
+    card_id     TEXT NOT NULL,
+    kind        TEXT NOT NULL,
+    ref_id      INTEGER NOT NULL,
+    created_at  DATETIME NOT NULL,
+    PRIMARY KEY(card_id, kind, ref_id)
+);
 `
 
 func (s *Store) migrate() error {
@@ -469,6 +519,12 @@ func (s *Store) DeleteCard(ctx context.Context, id string) (bool, error) {
 	}
 	defer tx.Rollback()
 	if _, err := tx.ExecContext(ctx, `DELETE FROM review_runs WHERE card_id=?`, id); err != nil {
+		return false, err
+	}
+	if _, err := tx.ExecContext(ctx, `DELETE FROM card_injections WHERE card_id=?`, id); err != nil {
+		return false, err
+	}
+	if _, err := tx.ExecContext(ctx, `DELETE FROM retrospectives WHERE card_id=?`, id); err != nil {
 		return false, err
 	}
 	res, err := tx.ExecContext(ctx, `DELETE FROM cards WHERE id=?`, id)

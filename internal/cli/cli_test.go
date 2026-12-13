@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -380,5 +381,50 @@ func TestListFilterByProject(t *testing.T) {
 	}
 	if !strings.Contains(res, "projectA") {
 		t.Fatalf("table missing project column, got: %s", res)
+	}
+}
+
+func TestMemoryAndSkillCLI(t *testing.T) {
+	st, err := store.Open(filepath.Join(t.TempDir(), "xkb.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	ctx := context.Background()
+	e, err := st.CreateExperience(ctx, &store.Experience{ProjectPath: "/p", Signature: "nil-map", Fix: "make map"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	k, err := st.CreateSkill(ctx, &store.Skill{ProjectPath: "/p", Name: "add-route", Body: "register"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out bytes.Buffer
+	if err := Run(ctx, st, nil, []string{"memory", "list", "--json"}, &out); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out.String(), "nil-map") {
+		t.Fatalf("memory list: %s", out.String())
+	}
+	out.Reset()
+	if err := Run(ctx, st, nil, []string{"memory", "approve", strconv.FormatInt(e.ID, 10)}, &out); err != nil {
+		t.Fatal(err)
+	}
+	out.Reset()
+	if err := Run(ctx, st, nil, []string{"skill", "retire", strconv.FormatInt(k.ID, 10)}, &out); err != nil {
+		t.Fatal(err)
+	}
+	out.Reset()
+	if err := Run(ctx, st, nil, []string{"skill", "list", "--status", "retired"}, &out); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out.String(), "add-route") {
+		t.Fatalf("skill list: %s", out.String())
+	}
+	if err := Run(ctx, st, nil, []string{"memory", "delete", strconv.FormatInt(e.ID, 10)}, &out); err != nil {
+		t.Fatal(err)
+	}
+	if err := Run(ctx, st, nil, []string{"memory", "delete", strconv.FormatInt(e.ID, 10)}, &out); err == nil {
+		t.Fatal("expected second delete to fail")
 	}
 }

@@ -2,6 +2,7 @@ package reviewer
 
 import (
 	"context"
+	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -194,5 +195,27 @@ func TestDevinCommandArgOrder(t *testing.T) {
 	}
 	if !foundModel {
 		t.Fatalf("model flag missing: %v", args)
+	}
+}
+
+func TestRunJSONUsesPromptAndReturnsError(t *testing.T) {
+	r := New(0)
+	var gotDir string
+	r.Exec = func(ctx context.Context, dir string, env []string, name string, args ...string) (string, error) {
+		gotDir = dir
+		if len(args) < 2 || args[len(args)-2] != "-p" && name == "devin" {
+			t.Fatalf("devin prompt must follow -p: %v", args)
+		}
+		return `{"experiences":[]}`, nil
+	}
+	out, err := r.RunJSON(context.Background(), config.AgentModel{Agent: "devin", Model: "swe-2-high"}, "PROMPT")
+	if err != nil || out == "" || gotDir == "" {
+		t.Fatalf("out=%q dir=%q err=%v", out, gotDir, err)
+	}
+	r.Exec = func(context.Context, string, []string, string, ...string) (string, error) {
+		return "", errors.New("boom")
+	}
+	if _, err := r.RunJSON(context.Background(), config.AgentModel{Agent: "devin"}, "P"); err == nil {
+		t.Fatal("expected error")
 	}
 }
