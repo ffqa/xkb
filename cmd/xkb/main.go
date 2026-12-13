@@ -72,8 +72,16 @@ func run(args []string) error {
 		startAutoUpdate(sctx, cfg)
 		eng.Run(sctx)
 		return nil
-	case "spec", "add", "ready", "list", "show", "retry", "reopen", "archive", "delete", "logs", "cancel":
+	case "spec", "add", "ready", "list", "show", "retry", "reopen", "archive", "delete", "logs", "cancel", "memory":
 		return cli.Run(ctx, st, eng, args, os.Stdout)
+	case "skill", "skills":
+		if len(args) > 1 {
+			switch args[1] {
+			case "list", "approve", "retire", "delete":
+				return cli.Run(ctx, st, eng, args, os.Stdout)
+			}
+		}
+		return cmdSkill(args[1:])
 	case "server":
 		return cmdServer(ctx, cfg, eng, args[1:])
 	case "service":
@@ -85,10 +93,8 @@ func run(args []string) error {
 		return cmdUpdate(args[1:])
 	case "mcp":
 		return cmdMCP(ctx, st, cfg, args[1:])
-	case "skill", "skills":
-		return cmdSkill(args[1:])
 	default:
-		return fmt.Errorf("unknown command %q (want daemon, server, service, spec, add, ready, list, show, retry, reopen, archive, delete, logs, cancel, mcp, skill, update, version)", args[0])
+		return fmt.Errorf("unknown command %q (want daemon, server, service, spec, add, ready, list, show, retry, reopen, archive, delete, logs, cancel, memory, skill, mcp, update, version)", args[0])
 	}
 }
 
