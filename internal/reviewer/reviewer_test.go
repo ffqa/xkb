@@ -239,10 +239,11 @@ func TestRunJSONOmpArgsAndCleanup(t *testing.T) {
 
 func TestRunJSONErrorPassthrough(t *testing.T) {
 	sentinel := errors.New("boom")
+	var gotDir string
 	var gotArgs, gotEnv []string
 	r := New(0)
 	r.Exec = func(ctx context.Context, dir string, env []string, name string, args ...string) (string, error) {
-		gotArgs, gotEnv = args, env
+		gotDir, gotArgs, gotEnv = dir, args, env
 		return "", sentinel
 	}
 	_, err := r.RunJSON(context.Background(), config.AgentModel{Agent: "devin"}, "PROMPT")
@@ -252,7 +253,10 @@ func TestRunJSONErrorPassthrough(t *testing.T) {
 	if len(gotArgs) < 2 || gotArgs[len(gotArgs)-2] != "-p" || gotArgs[len(gotArgs)-1] != "PROMPT" {
 		t.Fatalf("devin -p order wrong: %v", gotArgs)
 	}
-	if len(gotEnv) == 0 || !strings.Contains(gotEnv[0], "OPENCODE_PERMISSION") {
+	if len(gotEnv) == 0 || !strings.Contains(strings.Join(gotEnv, " "), "OPENCODE_PERMISSION") {
 		t.Fatalf("read-only env missing: %v", gotEnv)
+	}
+	if _, statErr := os.Stat(gotDir); !os.IsNotExist(statErr) {
+		t.Fatalf("temp dir not cleaned on error: %s", gotDir)
 	}
 }
