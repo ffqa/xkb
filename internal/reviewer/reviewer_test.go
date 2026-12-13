@@ -2,6 +2,7 @@ package reviewer
 
 import (
 	"context"
+	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -194,5 +195,64 @@ func TestDevinCommandArgOrder(t *testing.T) {
 	}
 	if !foundModel {
 		t.Fatalf("model flag missing: %v", args)
+	}
+}
+
+func TestRunJSONOmpArgsAndCleanup(t *testing.T) {
+	var gotName, gotDir string
+	var gotArgs, gotEnv []string
+	r := New(0)
+	r.Exec = func(ctx context.Context, dir string, env []string, name string, args ...string) (string, error) {
+		gotName, gotDir, gotArgs, gotEnv = name, dir, args, env
+		if dir == "" {
+			t.Fatal("empty run dir")
+		}
+		ents, err := os.ReadDir(dir)
+		if err != nil || len(ents) != 0 {
+			t.Fatalf("run dir must be empty: %v %v", dir, err)
+		}
+		return `{"verdict":"PASS"}`, nil
+	}
+	out, err := r.RunJSON(context.Background(), config.AgentModel{Agent: "omp"}, "PROMPT")
+	if err != nil || out != `{"verdict":"PASS"}` {
+		t.Fatalf("got %q %v", out, err)
+	}
+	if gotName != "omp" || gotArgs[len(gotArgs)-1] != "PROMPT" {
+		t.Fatalf("omp args wrong: %s %v", gotName, gotArgs)
+	}
+	found := false
+	for _, a := range gotArgs {
+		if a == "--no-tools" {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("omp missing --no-tools: %v", gotArgs)
+	}
+	if len(gotEnv) == 0 || !strings.Contains(strings.Join(gotEnv, " "), "OPENCODE_PERMISSION") {
+		t.Fatalf("read-only env missing: %v", gotEnv)
+	}
+	if _, err := os.Stat(gotDir); !os.IsNotExist(err) {
+		t.Fatalf("temp dir not cleaned: %s", gotDir)
+	}
+}
+
+func TestRunJSONErrorPassthrough(t *testing.T) {
+	sentinel := errors.New("boom")
+	var gotArgs, gotEnv []string
+	r := New(0)
+	r.Exec = func(ctx context.Context, dir string, env []string, name string, args ...string) (string, error) {
+		gotArgs, gotEnv = args, env
+		return "", sentinel
+	}
+	_, err := r.RunJSON(context.Background(), config.AgentModel{Agent: "devin"}, "PROMPT")
+	if !errors.Is(err, sentinel) {
+		t.Fatalf("error not propagated: %v", err)
+	}
+	if len(gotArgs) < 2 || gotArgs[len(gotArgs)-2] != "-p" || gotArgs[len(gotArgs)-1] != "PROMPT" {
+		t.Fatalf("devin -p order wrong: %v", gotArgs)
+	}
+	if len(gotEnv) == 0 || !strings.Contains(gotEnv[0], "OPENCODE_PERMISSION") {
+		t.Fatalf("read-only env missing: %v", gotEnv)
 	}
 }
