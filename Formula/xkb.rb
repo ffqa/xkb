@@ -1,26 +1,26 @@
 class Xkb < Formula
   desc "Spec splitter, conflict-aware kanban scheduler and two-stage verifier"
   homepage "https://github.com/ffqa/xkb"
-  version "0.1.10"
+  version "0.1.11"
   license "MIT"
 
   on_macos do
     if Hardware::CPU.arm?
-      url "https://github.com/ffqa/xkb/releases/download/v0.1.10/xkb-v0.1.10-darwin-arm64.tar.gz"
-      sha256 "995ee165f36ec50bba70b29eb21483ad2b08714b935f27846f6497c75ea01933"
+      url "https://github.com/ffqa/xkb/releases/download/v0.1.11/xkb-v0.1.11-darwin-arm64.tar.gz"
+      sha256 "a4199c870154ebf7f26c9b8582e63e9179986b9e5e19c869aef6a9ffa942e33f"
     else
-      url "https://github.com/ffqa/xkb/releases/download/v0.1.10/xkb-v0.1.10-darwin-amd64.tar.gz"
-      sha256 "29a2dee75818ee571e089f222cb4dccdd90b3fb87441a67cc563c8ad00f3b396"
+      url "https://github.com/ffqa/xkb/releases/download/v0.1.11/xkb-v0.1.11-darwin-amd64.tar.gz"
+      sha256 "4898b49cb057a81c23f22d968925fc5d9fd7b56edf74a3a94d1f41bba66623e2"
     end
   end
 
   on_linux do
     if Hardware::CPU.arm?
-      url "https://github.com/ffqa/xkb/releases/download/v0.1.10/xkb-v0.1.10-linux-arm64.tar.gz"
-      sha256 "62e0223893cd5d775a2109725b7b1e1cc373c4ce4a8ea9a8bf1d9f5b7209cc9a"
+      url "https://github.com/ffqa/xkb/releases/download/v0.1.11/xkb-v0.1.11-linux-arm64.tar.gz"
+      sha256 "c641bb50e0bdd03766baf52e099d3aa7a4fd24c5834eb284406f0f5c1ae7247d"
     else
-      url "https://github.com/ffqa/xkb/releases/download/v0.1.10/xkb-v0.1.10-linux-amd64.tar.gz"
-      sha256 "e066627b1dc3ceee6a2eb6e98d41dbde81a92f3c230f89846b1d200171b29e00"
+      url "https://github.com/ffqa/xkb/releases/download/v0.1.11/xkb-v0.1.11-linux-amd64.tar.gz"
+      sha256 "588d80ab83b9c64f9a8828d253d58ed9223c7208576899f969117f8d127e7708"
     end
   end
 
